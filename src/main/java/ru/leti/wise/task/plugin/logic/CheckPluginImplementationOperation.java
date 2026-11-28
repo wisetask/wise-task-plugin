@@ -15,7 +15,6 @@ import ru.leti.wise.task.plugin.domain.graph.external.ExternalPluginService;
 import ru.leti.wise.task.plugin.domain.graph.internal.InternalPluginService;
 import ru.leti.wise.task.plugin.error.BusinessException;
 import ru.leti.wise.task.plugin.repository.PluginRepository;
-import ru.leti.wise.task.plugin.service.PluginValidationService;
 import ru.leti.wise.task.plugin.service.grpc.GraphGrpcService;
 
 import java.util.ArrayList;

@@ -5,6 +5,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import ru.leti.wise.task.graph.GraphOuterClass;
 import ru.leti.wise.task.plugin.Plugin;
 import ru.leti.wise.task.plugin.PluginOuterClass.Solution;
 import ru.leti.wise.task.plugin.domain.PluginEntity;
@@ -31,12 +32,12 @@ public class ExternalPluginService {
 
     private final JarExecutor jarExecutor;
 
-    public String run(PluginEntity plugin, Solution solution) {
+    public String run(PluginEntity plugin, GraphOuterClass.Graph graph) {
         log.debug("Running external plugin: pluginId={}, pluginClass={}, graphId={}",
-                plugin.getId(), plugin.getJarName(), solution.getGraph().getId());
+                plugin.getId(), plugin.getJarName(), graph.getId());
         var startTime = System.nanoTime();
         try {
-            var result = jarExecutor.executeJar(plugin, solution);
+            var result = jarExecutor.executeJar(plugin, graph);
             log.debug("External plugin finished: pluginId={}, result={}, duration={} ms",
                     plugin.getId(), result, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime));
             return result;

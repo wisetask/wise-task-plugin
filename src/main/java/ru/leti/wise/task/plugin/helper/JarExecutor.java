@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
+import ru.leti.wise.task.graph.GraphOuterClass;
 import ru.leti.wise.task.graph.util.JsonUtils;
 import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.plugin.configuration.props.DockerProperties;
@@ -102,28 +103,23 @@ public class JarExecutor {
     }
 
     @SneakyThrows
-    public String executeJar(PluginEntity plugin, PluginOuterClass.Solution solution) {
+    public String executeJar(PluginEntity plugin, GraphOuterClass.Graph graphGrpc) {
         String containerId = null;
         Path pluginPath = null;
         Path runnerPath = null;
         Path graphPath = null;
         try {
-            if (solution.getPayloadCase() != PluginOuterClass.Solution.PayloadCase.GRAPH) {
-                log.warn("Plugin does not support graphs: pluginId={}, payloadCase={}",
-                        plugin.getId(), solution.getPayloadCase());
-                throw new BusinessException(Status.INVALID_ARGUMENT, "Плагин не поддерживает графы");
-            }
             if (!Files.exists(tempFolderPath)) {
                 log.debug("Creating temp folder for plugin execution: {}", tempFolderPath);
                 Files.createDirectories(tempFolderPath);
             }
-            var graph = graphMapper.toGraph(solution.getGraph());
+            var graph = graphMapper.toGraph(graphGrpc);
             var randomId = UUID.randomUUID();
             var pluginClassName = plugin.getJarName();
             var pluginJarFile = plugin.getJarFile();
             log.debug("Executing plugin jar: pluginId={}, pluginClass={}, jarSize={} bytes, graphId={}, vertices={}, edges={}, runId={}",
                     plugin.getId(), pluginClassName, pluginJarFile == null ? 0 : pluginJarFile.length,
-                    solution.getGraph().getId(), graph.getVertexCount(), graph.getEdgeCount(), randomId);
+                    graphGrpc.getId(), graph.getVertexCount(), graph.getEdgeCount(), randomId);
             var pluginName = pluginClassName + "-" + randomId + ".jar";
             var jsonGraphFileName = "graph-" + randomId + ".json";
             var runnerFileName = "runner-" + randomId + ".jar";
