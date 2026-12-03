@@ -30,7 +30,7 @@ public class PluginGrpcService extends PluginServiceImplBase {
     private final GetPluginsByIdsOperation getPluginsByIdsOperation;
     private final DeletePluginOperation deletePluginOperation;
     private final UpdatePluginOperation updatePluginOperation;
-    private final CheckPluginSolutionOperation checkPluginSolutionOperation;
+    private final ExecutePluginOnGraphOperation executePluginOnGraphOperation;
     private final CreateExternalPluginOperation createExternalPluginOperation;
     private final CheckPluginImplementationOperation checkPluginImplementationOperation;
     private final ValidatePluginOperation validatePluginOperation;
@@ -73,11 +73,13 @@ public class PluginGrpcService extends PluginServiceImplBase {
     }
 
     @Override
-    public void checkPluginSolution(CheckPluginSolutionRequest request,
-                                    StreamObserver<CheckPluginSolutionResponse> responseObserver) {
-        responseObserver.onNext(checkPluginSolutionOperation.activate(request));
-        responseObserver.onCompleted();
+    public void executePluginOnGraph(ExecutePluginOnGraphsRequest request,
+                                     StreamObserver<ExecutePluginOnGraphsResponse> responseStreamObserver) {
+        responseStreamObserver.onNext(executePluginOnGraphOperation.activate(request));
+        responseStreamObserver.onCompleted();
     }
+
+
 
     @Override
     public void checkPluginImplementation(CheckPluginImplementationRequest request,

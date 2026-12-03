@@ -2,13 +2,12 @@ package ru.leti.wise.task.plugin.helper;
 
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.async.ResultCallback;
+import com.github.dockerjava.api.command.PullImageResultCallback;
 import com.github.dockerjava.api.command.WaitContainerResultCallback;
 import com.github.dockerjava.api.exception.DockerClientException;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Frame;
 import com.github.dockerjava.api.model.HostConfig;
-import com.github.dockerjava.core.command.LogContainerResultCallback;
-import com.github.dockerjava.core.command.PullImageResultCallback;
 import io.grpc.Status;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +15,10 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.graph.GraphOuterClass;
+import ru.leti.wise.task.graph.model.Graph;
 import ru.leti.wise.task.graph.util.JsonUtils;
-import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.plugin.configuration.props.DockerProperties;
 import ru.leti.wise.task.plugin.domain.PluginEntity;
 import ru.leti.wise.task.plugin.error.BusinessException;
@@ -102,46 +100,73 @@ public class JarExecutor {
         }
     }
 
+    public List<String> executeGraphs(PluginEntity plugin, List<GraphOuterClass.Graph> graphsGrpc) {
+        var graphs = graphsGrpc.stream().map(graphMapper::toGraph).iterator();
+        var results = new ArrayList<String>();
+        while (graphs.hasNext()) {
+            switch (plugin.getPluginType()) {
+                case GRAPH_PROPERTY, GRAPH_CHARACTERISTIC -> results.add(executeJar(plugin, graphs.next(), null));
+                case GRAPH_NEW_GRAPH -> results.add(executeJar(plugin, graphs.next(), graphs.next()));
+                case null, default -> throw new IllegalStateException("Unexpected value: " + plugin);
+            }
+        }
+        return results;
+    }
+
     @SneakyThrows
-    public String executeJar(PluginEntity plugin, GraphOuterClass.Graph graphGrpc) {
+    public String executeJar(PluginEntity plugin, Graph graph, Graph otherGraph) {
         String containerId = null;
         Path pluginPath = null;
         Path runnerPath = null;
         Path graphPath = null;
+        Path otherGraphPath = null;
         try {
             if (!Files.exists(tempFolderPath)) {
                 log.debug("Creating temp folder for plugin execution: {}", tempFolderPath);
                 Files.createDirectories(tempFolderPath);
             }
-            var graph = graphMapper.toGraph(graphGrpc);
             var randomId = UUID.randomUUID();
             var pluginClassName = plugin.getJarName();
-            var pluginJarFile = plugin.getJarFile();
-            log.debug("Executing plugin jar: pluginId={}, pluginClass={}, jarSize={} bytes, graphId={}, vertices={}, edges={}, runId={}",
+            var pluginJarFile = plugin.getFile();
+            log.debug("Executing plugin jar: pluginId={}, pluginClass={}, jarSize={} bytes, graph{}, runId={}",
                     plugin.getId(), pluginClassName, pluginJarFile == null ? 0 : pluginJarFile.length,
-                    graphGrpc.getId(), graph.getVertexCount(), graph.getEdgeCount(), randomId);
+                    graph, randomId);
             var pluginName = pluginClassName + "-" + randomId + ".jar";
             var jsonGraphFileName = "graph-" + randomId + ".json";
+            var otherJsonGraphFileName = "otherGraph-" + randomId + ".json";
             var runnerFileName = "runner-" + randomId + ".jar";
             pluginPath = tempFolderPath.resolve(pluginName);
             runnerPath = tempFolderPath.resolve(runnerFileName);
             graphPath = tempFolderPath.resolve(jsonGraphFileName);
-            Files.write(pluginPath, plugin.getJarFile());
+            otherGraphPath = tempFolderPath.resolve(otherJsonGraphFileName);
+            Files.write(pluginPath, plugin.getFile());
             Files.copy(runnerJar.getInputStream(), runnerPath);
+
             if (!Files.exists(runnerPath)) {
                 throw new BusinessException(Status.INTERNAL, "runner.jar not found: " + runnerPath);
             }
             var jsonGraph = JsonUtils.serializeGraph(graph);
             Files.writeString(graphPath, jsonGraph);
+            if (otherGraph != null) {
+                var otherJsonGraph = JsonUtils.serializeGraph(otherGraph);
+                Files.writeString(otherGraphPath, otherJsonGraph);
+            }
             log.debug("Plugin execution files prepared: plugin={}, runner={}, graph={}, graphJsonSize={} bytes",
                     pluginPath.getFileName(), runnerPath.getFileName(), graphPath.getFileName(), jsonGraph.length());
             ensureRunnerImagePulled(properties.runnerImage());
+
+            var graphsPath = "%s/%s %s/%s ".formatted(
+                    containerBaseDir, jsonGraphFileName,
+                    containerBaseDir, otherJsonGraphFileName);
+            var command = "java -cp %s/%s ru.leti.wise.task.Runner %s/%s %s %s".formatted(
+                    containerBaseDir, runnerFileName,
+                    containerBaseDir, pluginName,
+                    pluginClassName,
+                    graphsPath);
+
             var container = dockerClient.createContainerCmd(properties.runnerImage())
                     .withCmd("sh", "-c",
-                            "java -cp " + containerBaseDir + "/" + runnerFileName + " ru.leti.wise.task.Runner " +
-                                    containerBaseDir + "/" + pluginName + " " +
-                                    pluginClassName + " " +
-                                    containerBaseDir + "/" + jsonGraphFileName + " "
+                            command
                     )
                     .withHostConfig(HostConfig.newHostConfig()
                             .withMemory(properties.memoryUsageMb() * 1024 * 1024)
@@ -193,7 +218,7 @@ public class JarExecutor {
                 }
 
                 String logs = String.join("\n", logsBuilder);
-                if(exceptionRegex.matcher(logs).find()){
+                if (exceptionRegex.matcher(logs).find()) {
                     log.warn("Plugin execution finished with exception: pluginId={}, logs={}",
                             plugin.getId(), truncate(logs, MAX_LOG_SIZE));
                     throw new PluginExecutionException(logs);

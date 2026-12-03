@@ -1,5 +1,6 @@
 package ru.leti.wise.task.plugin.mapper;
 
+import com.google.protobuf.Timestamp;
 import org.mapstruct.*;
 import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.plugin.PluginOuterClass.Plugin;
@@ -7,6 +8,7 @@ import ru.leti.wise.task.plugin.domain.GraphType;
 import ru.leti.wise.task.plugin.domain.PluginEntity;
 import ru.leti.wise.task.plugin.domain.PluginType;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Base64;
 
@@ -15,14 +17,14 @@ import java.util.Base64;
 public interface PluginMapper {
 
 
-    @Mapping(target = "jarFile", source = "jarFile", ignore = true)
+    @Mapping(target = "file", source = "file", ignore = true)
     Plugin pluginEntityToPlugin(PluginEntity plugin);
 
-    @Mapping(target = "jarFile", source = "jarFile", qualifiedByName = "jarMapping")
+    @Mapping(target = "file", source = "file", qualifiedByName = "jarMapping")
     PluginEntity pluginToPluginEntity(Plugin plugin);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    @Mapping(target = "jarFile", ignore = true)
+    @Mapping(target = "file", ignore = true)
     @Mapping(target = "jarName", ignore = true)
     void updatePlugin(PluginEntity newPlugin, @MappingTarget PluginEntity oldPlugin);
 
@@ -47,5 +49,22 @@ public interface PluginMapper {
             return null;
         }
         return Base64.getDecoder().decode(base64);
+    }
+
+    default Timestamp map(Instant instant) {
+        if (instant == null) {
+            return null;
+        }
+        return Timestamp.newBuilder()
+                .setSeconds(instant.getEpochSecond())
+                .setNanos(instant.getNano())
+                .build();
+    }
+
+    default Instant map(Timestamp timestamp) {
+        if (timestamp == null) {
+            return null;
+        }
+        return Instant.ofEpochSecond(timestamp.getSeconds(), timestamp.getNanos());
     }
 }

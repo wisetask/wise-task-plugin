@@ -5,9 +5,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcType;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.descriptor.jdbc.BinaryJdbcType;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static jakarta.persistence.EnumType.STRING;
@@ -34,8 +37,8 @@ public class PluginEntity {
 
     @Lob
     @JdbcType(BinaryJdbcType.class)
-    @Column(name = "jar_file")
-    private byte[] jarFile;
+    @Column(name = "file")
+    private byte[] file;
 
     @Column(name = "bean_name")
     private String beanName;
@@ -56,4 +59,12 @@ public class PluginEntity {
 
     @Column(name = "is_internal")
     private Boolean isInternal;
+
+    @Column(name = "created_at")
+    @CreationTimestamp
+    private Instant createdAt;
+
+    @Column(name = "updated_at")
+    @UpdateTimestamp
+    private Instant updatedAt;
 }
