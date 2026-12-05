@@ -73,7 +73,7 @@ public class PluginGrpcService extends PluginServiceImplBase {
     }
 
     @Override
-    public void executePluginOnGraph(ExecutePluginOnGraphsRequest request,
+    public void executePluginOnGraphs(ExecutePluginOnGraphsRequest request,
                                      StreamObserver<ExecutePluginOnGraphsResponse> responseStreamObserver) {
         responseStreamObserver.onNext(executePluginOnGraphOperation.activate(request));
         responseStreamObserver.onCompleted();

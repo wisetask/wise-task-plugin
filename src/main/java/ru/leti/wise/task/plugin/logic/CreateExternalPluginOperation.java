@@ -36,12 +36,12 @@ public class CreateExternalPluginOperation {
         log.info("Creating plugin: id={}, name={}, jarName={}, pluginType={}, graphType={}, internal={}",
                 pluginEntity.getId(), pluginEntity.getName(), pluginEntity.getJarName(),
                 pluginEntity.getPluginType(), pluginEntity.getGraphType(), pluginEntity.getIsInternal());
-        if(pluginEntity.getJarFile() == null){
+        if(pluginEntity.getFile() == null){
             log.warn("Cannot create plugin without jar file: id={}, name={}",
                     pluginEntity.getId(), pluginEntity.getName());
             throw new BusinessException(Status.INVALID_ARGUMENT, "Отсутствует Jar файл для плагина");
         }
-        log.debug("Plugin jar received: id={}, jarSize={} bytes", pluginEntity.getId(), pluginEntity.getJarFile().length);
+        log.debug("Plugin jar received: id={}, jarSize={} bytes", pluginEntity.getId(), pluginEntity.getFile().length);
         pluginValidationService.validatePlugin(pluginEntity);
         pluginRepository.save(pluginEntity);
         log.info("Plugin created: id={}, name={}", pluginEntity.getId(), pluginEntity.getName());

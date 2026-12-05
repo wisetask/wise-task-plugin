@@ -13,7 +13,7 @@ service PluginService {
   rpc GetPlugin (GetPluginRequest) returns (GetPluginResponse);
   rpc UpdatePlugin (UpdatePluginRequest) returns (UpdatePluginResponse);
   rpc DeletePlugin (DeletePluginRequest) returns (DeletePluginResponse);
-  rpc ExecutePluginOnGraph (ExecutePluginOnGraphsRequest) returns (ExecutePluginOnGraphsResponse);
+  rpc ExecutePluginOnGraphs (ExecutePluginOnGraphsRequest) returns (ExecutePluginOnGraphsResponse);
   rpc CheckPluginImplementation (CheckPluginImplementationRequest) returns (CheckPluginImplementationResponse);
   rpc ValidatePlugin (ValidatePluginRequest) returns (ValidatePluginResponse);
 }

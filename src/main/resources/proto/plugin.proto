@@ -40,9 +40,9 @@ message ImplementationResult {
 }
 
 message GraphTestResult {
-  string graph_id = 1;
-  int64 original_time_result = 2;
-  int64 time_result = 3;
-  string result = 4;
-  string original_result = 5;
+  repeated ru.leti.wise.task.graph.Graph graphs = 1;
+  int64 original_time_result = 3;
+  int64 time_result = 4;
+  string result = 5;
+  string original_result = 6;
 }

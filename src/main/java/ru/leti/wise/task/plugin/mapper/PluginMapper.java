@@ -21,6 +21,7 @@ public interface PluginMapper {
     Plugin pluginEntityToPlugin(PluginEntity plugin);
 
     @Mapping(target = "file", source = "file", qualifiedByName = "jarMapping")
+    @ValueMapping(source = "UNRECOGNIZED", target = MappingConstants.NULL)
     PluginEntity pluginToPluginEntity(Plugin plugin);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)

@@ -34,4 +34,19 @@ public class InternalPluginService {
             throw new IllegalStateException("Unexpected value: " + plugins.get(pluginName));
         }
     }
+
+    public String run(PluginEntity plugin, GraphOuterClass.Graph graph, GraphOuterClass.Graph otherGraph) {
+        var pluginName = plugin.getBeanName();
+        log.debug("Running internal plugin: pluginId={}, beanName={}", plugin.getId(), pluginName);
+        if (plugins.get(pluginName) instanceof GraphPlugin p) {
+            var result = graphPluginHandler.run(p, graph, otherGraph);
+            log.debug("Internal plugin finished: pluginId={}, beanName={}, result={}",
+                    plugin.getId(), pluginName, result);
+            return result;
+        } else {
+            log.warn("Internal plugin bean not found: pluginId={}, beanName={}, availableBeans={}",
+                    plugin.getId(), pluginName, plugins.keySet());
+            throw new IllegalStateException("Unexpected value: " + plugins.get(pluginName));
+        }
+    }
 }
