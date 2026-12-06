@@ -96,14 +96,17 @@ public class PluginGrpcService extends PluginServiceImplBase {
 
     @GrpcAdvice
     @RequiredArgsConstructor
+    @Slf4j
     public static class ErrorHandler {
         @GrpcExceptionHandler
         public StatusRuntimeException handleBusinessException(BusinessException e) {
+            log.warn("gRPC business error: status={}, message={}", e.getStatus().getCode(), e.getMessage());
             return e.getStatus().withDescription(e.getMessage()).asRuntimeException();
         }
 
         @GrpcExceptionHandler
         public StatusRuntimeException handeRuntimeException(PluginExecutionException e) {
+            log.error("gRPC plugin execution error: {}", e.getPluginLogs(), e);
             return Status.INTERNAL.withDescription("Произошла ошибка при выполнении плагина: " + e.getPluginLogs()).asRuntimeException();
         }
     }
