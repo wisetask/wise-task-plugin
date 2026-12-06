@@ -18,7 +18,7 @@
                 is_valid boolean,
                 jar_file bytea,
                 jar_name varchar(255),
-                'name' varchar(255),
+                name varchar(255),
                 plugin_type varchar(255),
                 primary key (id)
             );

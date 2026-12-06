@@ -11,7 +11,7 @@
                 ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
             ALTER TABLE IF EXISTS plugin
-                RENAME COLUMN jarFile TO file;
+                RENAME COLUMN jar_file TO file;
         </sql>
     </changeSet>
 
