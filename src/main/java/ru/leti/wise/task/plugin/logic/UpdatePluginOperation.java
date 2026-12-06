@@ -31,11 +31,11 @@ public class UpdatePluginOperation {
                             "Плагин с id: %s не найден".formatted(requestPlugin.getId()));
                 });
         pluginMapper.updatePlugin(requestPlugin, pluginEntity);
-        if (requestPlugin.getJarFile() != null) {
-            pluginEntity.setJarFile(requestPlugin.getJarFile());
+        if (requestPlugin.getFile() != null) {
+            pluginEntity.setFile(requestPlugin.getFile());
             pluginEntity.setJarName(requestPlugin.getJarName());
             log.debug("Plugin jar updated: id={}, jarName={}, jarSize={} bytes",
-                    pluginEntity.getId(), pluginEntity.getJarName(), pluginEntity.getJarFile().length);
+                    pluginEntity.getId(), pluginEntity.getJarName(), pluginEntity.getFile().length);
             pluginValidationService.validatePlugin(requestPlugin);
             pluginRepository.save(pluginEntity);
             log.info("Plugin updated: id={}", pluginEntity.getId());

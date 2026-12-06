@@ -4,7 +4,7 @@ package ru.leti.wise.task.plugin;
 
 import "plugin.proto";
 import "pagination.proto";
-import "google/protobuf/empty.proto";
+import "graph.proto";
 
 service PluginService {
   rpc GetAllPlugins (GetAllPluginRequest) returns (GetAllPluginsResponse);
@@ -13,7 +13,7 @@ service PluginService {
   rpc GetPlugin (GetPluginRequest) returns (GetPluginResponse);
   rpc UpdatePlugin (UpdatePluginRequest) returns (UpdatePluginResponse);
   rpc DeletePlugin (DeletePluginRequest) returns (DeletePluginResponse);
-  rpc CheckPluginSolution (CheckPluginSolutionRequest) returns (CheckPluginSolutionResponse);
+  rpc ExecutePluginOnGraphs (ExecutePluginOnGraphsRequest) returns (ExecutePluginOnGraphsResponse);
   rpc CheckPluginImplementation (CheckPluginImplementationRequest) returns (CheckPluginImplementationResponse);
   rpc ValidatePlugin (ValidatePluginRequest) returns (ValidatePluginResponse);
 }
@@ -78,17 +78,18 @@ message DeletePluginResponse {
   string id = 1;
 }
 
-message CheckPluginSolutionRequest {
-  Solution solution = 1;
+message ExecutePluginOnGraphsRequest {
+  string plugin_id = 1;
+  repeated ru.leti.wise.task.graph.Graph graphs = 2;
 }
 
-message CheckPluginSolutionResponse {
-  string result = 1;
+message ExecutePluginOnGraphsResponse {
+  repeated string results = 1;
 }
 
 message CheckPluginImplementationRequest {
   string id = 1;
-  string file = 2;
+  bytes file = 2;
 }
 
 message CheckPluginImplementationResponse {

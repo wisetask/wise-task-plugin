@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package ru.leti.wise.task.graph;
 
+import "google/protobuf/timestamp.proto";
+
 message Graph {
   string id = 1;
   string authorId = 2;
@@ -12,6 +14,7 @@ message Graph {
   repeated Edge edgeList = 7;
   bool isNamed = 8;
   string name = 9;
+  google.protobuf.Timestamp created_at = 10;
 }
 
 message Vertex {

@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.0'
+    id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
     id "com.google.protobuf" version "0.10.0"
 }
@@ -32,7 +32,8 @@ dependencies {
 
     // Database
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.postgresql:postgresql:42.7.12'
+    implementation 'org.springframework.boot:spring-boot-starter-liquibase'
+    implementation 'org.postgresql:postgresql:42.7.13'
 
     // Docker
     implementation 'com.github.docker-java:docker-java-core:3.7.1'
@@ -54,6 +55,11 @@ dependencies {
     // Mapping
     implementation 'org.mapstruct:mapstruct:1.6.3'
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 }
 
 
@@ -81,6 +87,23 @@ sourceSets {
     }
 }
 
+tasks.register('compileTestPlugin', JavaCompile) {
+    source = file('src/test/resources/SearchInducedWheel.java')
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output
+    destinationDirectory = layout.buildDirectory.dir('test-plugin-classes')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release = 25
+}
+
+tasks.register('testPluginJar', Jar) {
+    dependsOn tasks.named('compileTestPlugin')
+    archiveFileName = 'search-induced-wheel.jar'
+    destinationDirectory = layout.buildDirectory.dir('test-plugin')
+    from tasks.named('compileTestPlugin').flatMap { it.destinationDirectory }
+}
+
 tasks.named('test') {
     useJUnitPlatform()
+    dependsOn tasks.named('testPluginJar')
+    systemProperty 'test.plugin.jar', tasks.named('testPluginJar').flatMap { it.archiveFile }.get().asFile.absolutePath
 }

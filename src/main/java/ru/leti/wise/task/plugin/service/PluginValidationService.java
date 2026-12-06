@@ -4,7 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.leti.wise.task.graph.GraphOuterClass;
-import ru.leti.wise.task.plugin.PluginOuterClass.Solution;
+import ru.leti.wise.task.plugin.PluginOuterClass;
+import ru.leti.wise.task.plugin.domain.GraphType;
 import ru.leti.wise.task.plugin.domain.PluginEntity;
 import ru.leti.wise.task.plugin.domain.graph.external.ExternalPluginService;
 import ru.leti.wise.task.plugin.service.grpc.GraphGrpcService;
@@ -36,21 +37,18 @@ public class PluginValidationService {
     private void testAbstractPlugin(PluginEntity pluginEntity) {
         log.debug("Running abstract plugin test: id={}, pluginClass={}",
                 pluginEntity.getId(), pluginEntity.getJarName());
-        externalPluginService.run(pluginEntity, prepareSolution());
+        var graphType = pluginEntity.getGraphType();
+        externalPluginService.run(pluginEntity, getGraph(graphType), getGraph(graphType));
     }
 
-    private Solution prepareSolution() {
-        var graph = getGraph();
-        log.debug("Prepared solution for plugin validation: graphId={}, vertices={}, edges={}, isDirect={}",
-                graph.getId(), graph.getVertexListCount(), graph.getEdgeListCount(), graph.getIsDirect());
-        var solutionBuilder = Solution.newBuilder();
-        return solutionBuilder.setGraph(graph).build();
-    }
-
-    private GraphOuterClass.Graph getGraph() {
+    private GraphOuterClass.Graph getGraph(GraphType graphType) {
         var vertexCount = ThreadLocalRandom.current().nextInt(1, 6);
         var edgeCount = ThreadLocalRandom.current().nextInt(1, 6);
-        var isDirect = ThreadLocalRandom.current().nextBoolean();
+        var isDirect = switch(graphType) {
+            case DIRECT -> true;
+            case UNDIRECT -> false;
+            case ANY -> ThreadLocalRandom.current().nextBoolean();
+        };
         return graphGrpcService.getGraph(vertexCount, edgeCount, isDirect);
     }
 }

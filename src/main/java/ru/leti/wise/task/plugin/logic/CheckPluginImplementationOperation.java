@@ -4,22 +4,21 @@ import io.grpc.Status;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import ru.leti.wise.task.graph.GraphOuterClass;
 import ru.leti.wise.task.plugin.PluginGrpc.CheckPluginImplementationRequest;
 import ru.leti.wise.task.plugin.PluginGrpc.CheckPluginImplementationResponse;
 import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.plugin.PluginOuterClass.GraphTestResult;
-import ru.leti.wise.task.plugin.PluginOuterClass.Solution;
+import ru.leti.wise.task.plugin.domain.GraphType;
 import ru.leti.wise.task.plugin.domain.PluginEntity;
 import ru.leti.wise.task.plugin.domain.PluginType;
 import ru.leti.wise.task.plugin.domain.graph.external.ExternalPluginService;
 import ru.leti.wise.task.plugin.domain.graph.internal.InternalPluginService;
 import ru.leti.wise.task.plugin.error.BusinessException;
 import ru.leti.wise.task.plugin.repository.PluginRepository;
-import ru.leti.wise.task.plugin.service.PluginValidationService;
 import ru.leti.wise.task.plugin.service.grpc.GraphGrpcService;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -55,13 +54,13 @@ public class CheckPluginImplementationOperation {
 
         log.info("Checking plugin implementation: basePluginId={}, pluginType={}, jarSize={} bytes, runs={}",
                 basePluginEntity.getId(), basePluginEntity.getPluginType(),
-                request.getFile().length(), TEST_RUNS);
+                request.getFile().size(), TEST_RUNS);
 
         List<GraphTestResult> graphTestResults = new ArrayList<>();
         boolean result = true;
         var newPluginEntity = PluginEntity.builder()
                 .pluginType(basePluginEntity.getPluginType())
-                .jarFile(Base64.getDecoder().decode(request.getFile()))
+                .file(request.getFile().toByteArray())
                 .jarName(basePluginEntity.getJarName())
                 .build();
 
@@ -69,12 +68,12 @@ public class CheckPluginImplementationOperation {
             var graphTestResult = runAlgorithms(basePluginEntity, newPluginEntity);
             if (!graphTestResult.getResult().equals(graphTestResult.getOriginalResult())) {
                 result = false;
-                log.debug("Implementation test run #{}: mismatch for graphId={}, original={}, new={}",
-                        i + 1, graphTestResult.getGraphId(),
+                log.debug("Implementation test run #{}: mismatch for graphs={}, original={}, new={}",
+                        i + 1, graphTestResult.getGraphsList(),
                         graphTestResult.getOriginalResult(), graphTestResult.getResult());
             } else {
-                log.debug("Implementation test run #{}: match for graphId={}, result={}",
-                        i + 1, graphTestResult.getGraphId(), graphTestResult.getResult());
+                log.debug("Implementation test run #{}: match for graphs={}, result={}",
+                        i + 1, graphTestResult.getGraphsList(), graphTestResult.getResult());
             }
             graphTestResults.add(graphTestResult);
 
@@ -92,40 +91,41 @@ public class CheckPluginImplementationOperation {
     }
 
     private GraphTestResult runAlgorithms(PluginEntity basePluginEntity, PluginEntity newPluginEntity) {
-        var solution = generateSolution();
-        log.debug("Running implementation test: basePluginId={}, newPluginId={}, graphId={}, vertices={}, edges={}",
-                basePluginEntity.getId(), newPluginEntity.getId(), solution.getGraph().getId(),
-                solution.getGraph().getVertexListCount(), solution.getGraph().getEdgeListCount());
+        var graphType = basePluginEntity.getGraphType();
+        var graph = getGraph(graphType);
+        var otherGraph = getGraph(graphType);
+        log.debug("Running implementation test: basePluginId={}, newPluginId={}, graph={}, otherGraph={}",
+                basePluginEntity.getId(), newPluginEntity.getId(), graph, otherGraph);
         final long baseStartTime = System.nanoTime();
         var originalResult = basePluginEntity.getIsInternal()
-                ? internalPluginService.run(basePluginEntity, solution)
-                : externalPluginService.run(basePluginEntity, solution);
+                ? internalPluginService.run(basePluginEntity, graph, null)
+                : externalPluginService.run(basePluginEntity, graph, null);
         final long originalDuration = System.nanoTime() - baseStartTime;
 
         final long newStartTime = System.nanoTime();
-        var newResult = externalPluginService.run(newPluginEntity, solution);
+        var result = externalPluginService.run(newPluginEntity, graph, null);
         final long newDuration = System.nanoTime() - newStartTime;
-        log.debug("Implementation test finished: graphId={}, originalResult={}, originalDuration={} ms, newResult={}, newDuration={} ms",
-                solution.getGraph().getId(), originalResult, TimeUnit.NANOSECONDS.toMillis(originalDuration),
-                newResult, TimeUnit.NANOSECONDS.toMillis(newDuration));
-
+        log.debug("Implementation test finished: originalResult={}, originalDuration={} ms, newResult={}, newDuration={} ms",
+                originalResult, TimeUnit.NANOSECONDS.toMillis(originalDuration),
+                result, TimeUnit.NANOSECONDS.toMillis(newDuration));
         return GraphTestResult.newBuilder()
-                .setGraphId(solution.getGraph().getId())
+                .addAllGraphs(List.of(graph, otherGraph))
                 .setOriginalTimeResult(originalDuration)
                 .setTimeResult(newDuration)
-                .setResult(newResult)
+                .setResult(result)
                 .setOriginalResult(originalResult)
                 .build();
     }
 
 
-    private Solution generateSolution() {
+    private GraphOuterClass.Graph getGraph(GraphType graphType) {
         var vertexCount = ThreadLocalRandom.current().nextInt(1, 6);
         var edgeCount = ThreadLocalRandom.current().nextInt(1, 6);
-        var isDirect = ThreadLocalRandom.current().nextBoolean();
-        var graph = graphGrpcService.getGraph(vertexCount, edgeCount, isDirect);
-        return PluginOuterClass.Solution.newBuilder()
-                .setGraph(graph)
-                .build();
+        var isDirect = switch(graphType) {
+            case DIRECT -> true;
+            case UNDIRECT -> false;
+            case ANY -> ThreadLocalRandom.current().nextBoolean();
+        };
+        return graphGrpcService.getGraph(vertexCount, edgeCount, isDirect);
     }
 }

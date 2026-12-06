@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="create-base-tables" author="magofrays">
+        <sql>
+            CREATE TABLE IF NOT EXISTS plugin (
+                id uuid not null,
+                author_id uuid,
+                bean_name varchar(255),
+                category varchar(255),
+                description text,
+                graph_type varchar(255),
+                is_internal boolean,
+                is_valid boolean,
+                jar_file bytea,
+                jar_name varchar(255),
+                name varchar(255),
+                plugin_type varchar(255),
+                primary key (id)
+            );
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
