@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Graph fixtures based on the random graph generator in wise-task-graph. */
 public final class GraphUtils {
 
     private GraphUtils() {
