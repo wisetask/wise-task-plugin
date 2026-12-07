@@ -23,7 +23,7 @@ public class InternalPluginService {
     public List<String> run(PluginEntity plugin, List<GraphOuterClass.Graph> graphs) {
         var pluginName = plugin.getBeanName();
         log.debug("Running internal plugin: pluginId={}, beanName={}", plugin.getId(), pluginName);
-        if (plugins.get(pluginName) instanceof GraphPlugin p) {
+        if (findPlugin(pluginName) instanceof GraphPlugin p) {
             var results = graphPluginHandler.run(p, graphs);
             log.debug("Internal plugin finished: pluginId={}, beanName={}, results={}",
                     plugin.getId(), pluginName, results);
@@ -38,7 +38,7 @@ public class InternalPluginService {
     public String run(PluginEntity plugin, GraphOuterClass.Graph graph, GraphOuterClass.Graph otherGraph) {
         var pluginName = plugin.getBeanName();
         log.debug("Running internal plugin: pluginId={}, beanName={}", plugin.getId(), pluginName);
-        if (plugins.get(pluginName) instanceof GraphPlugin p) {
+        if (findPlugin(pluginName) instanceof GraphPlugin p) {
             var result = graphPluginHandler.run(p, graph, otherGraph);
             log.debug("Internal plugin finished: pluginId={}, beanName={}, result={}",
                     plugin.getId(), pluginName, result);
@@ -48,5 +48,17 @@ public class InternalPluginService {
                     plugin.getId(), pluginName, plugins.keySet());
             throw new IllegalStateException("Unexpected value: " + plugins.get(pluginName));
         }
+    }
+
+    private Plugin findPlugin(String pluginName) {
+        var plugin = plugins.get(pluginName);
+        if (plugin != null || pluginName == null) {
+            return plugin;
+        }
+        return plugins.entrySet().stream()
+                .filter(entry -> entry.getKey().equalsIgnoreCase(pluginName))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(null);
     }
 }

@@ -17,6 +17,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import ru.leti.wise.task.plugin.PluginGrpc;
 import ru.leti.wise.task.plugin.PluginOuterClass;
 import ru.leti.wise.task.plugin.PluginServiceGrpc;
+import ru.leti.wise.task.plugin.domain.GraphType;
+import ru.leti.wise.task.plugin.domain.PluginEntity;
+import ru.leti.wise.task.plugin.domain.PluginType;
 import ru.leti.wise.task.plugin.repository.PluginRepository;
 import ru.leti.wise.task.plugin.service.PluginValidationService;
 import ru.leti.wise.task.plugin.service.grpc.GraphGrpcService;
@@ -142,6 +145,28 @@ class PluginGrpcIntegrationTest {
         assertEquals(1, response.getResultsCount());
         assertTrue(response.getResults(0).equals("true") || response.getResults(0).equals("false"),
                 "GraphProperty must return a boolean result");
+    }
+
+    @Test
+    void executesInternalPluginWhenBeanNameDiffersOnlyByCase() {
+        String pluginId = UUID.randomUUID().toString();
+        repository.save(PluginEntity.builder()
+                .id(UUID.fromString(pluginId))
+                .name("k-factor")
+                .beanName("kFactor")
+                .graphType(GraphType.UNDIRECT)
+                .pluginType(PluginType.GRAPH_PROPERTY)
+                .isInternal(true)
+                .isValid(true)
+                .build());
+
+        var response = client.executePluginOnGraphs(PluginGrpc.ExecutePluginOnGraphsRequest.newBuilder()
+                .setPluginId(pluginId)
+                .addGraphs(GraphUtils.randomGraph(6, 8, false))
+                .build());
+
+        assertEquals(1, response.getResultsCount());
+        assertTrue(response.getResults(0).equals("true") || response.getResults(0).equals("false"));
     }
 
     @Test
