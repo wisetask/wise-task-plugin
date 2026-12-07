@@ -20,6 +20,12 @@ spring:
         format_sql: true
         jdbc:
           use_streams_for_binary: false
+  liquibase:
+    url: jdbc:postgresql://${DB:localhost}:5432/${PLUGIN_DB:wise_task_plugin}
+    user: ${PLUGIN_DB_USER:wise_task_plugin}
+    password: ${PLUGIN_DB_PASSWORD:wise_task_plugin}
+    change-log: classpath:db/database-changelog.xml
+    enabled: true
   docker:
     host: unix:///var/run/docker.sock
     connection-timeout: 30s
