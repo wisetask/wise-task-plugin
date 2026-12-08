@@ -116,6 +116,27 @@ class PluginGrpcIntegrationTest {
     }
 
     @Test
+    void createsPluginWithGeneratedIdWhenRequestDoesNotProvideOne() {
+        var plugin = PluginOuterClass.Plugin.newBuilder()
+                .setName("Plugin without id")
+                .setDescription("Description")
+                .setCategory("Graphs")
+                .setJarName("plugin.jar")
+                .setFile(Base64.getEncoder().encodeToString(new byte[]{1, 2, 3}))
+                .setGraphType(PluginOuterClass.GraphType.UNDIRECT)
+                .setPluginType(PluginOuterClass.PluginType.GRAPH_PROPERTY)
+                .setIsValid(true)
+                .setIsInternal(false)
+                .build();
+
+        var created = client.createPlugin(PluginGrpc.CreatePluginRequest.newBuilder()
+                .setPlugin(plugin).build()).getPlugin();
+
+        assertDoesNotThrow(() -> UUID.fromString(created.getId()));
+        assertTrue(repository.existsById(UUID.fromString(created.getId())));
+    }
+
+    @Test
     void saveAndExecuteExternalPluginOnOneRandomGraph() throws IOException {
         String id = UUID.randomUUID().toString();
         byte[] jar = Files.readAllBytes(Path.of(System.getProperty("test.plugin.jar")));

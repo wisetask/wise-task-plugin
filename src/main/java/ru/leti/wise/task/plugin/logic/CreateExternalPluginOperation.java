@@ -14,6 +14,8 @@ import ru.leti.wise.task.plugin.mapper.PluginMapper;
 import ru.leti.wise.task.plugin.repository.PluginRepository;
 import ru.leti.wise.task.plugin.service.PluginValidationService;
 
+import java.util.UUID;
+
 @Slf4j
 @Component
 @Transactional
@@ -26,6 +28,9 @@ public class CreateExternalPluginOperation {
 
     public CreatePluginResponse activate(CreatePluginRequest request) {
         Plugin plugin = request.getPlugin();
+        if (plugin.getId().isBlank()) {
+            plugin = plugin.toBuilder().setId(UUID.randomUUID().toString()).build();
+        }
         PluginEntity pluginEntity = pluginMapper.pluginToPluginEntity(plugin);
         log.info("Creating plugin: id={}, name={}, jarName={}, pluginType={}, graphType={}, internal={}",
                 pluginEntity.getId(), pluginEntity.getName(), pluginEntity.getJarName(),
