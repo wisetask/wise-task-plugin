@@ -177,7 +177,11 @@ public class JarExecutor {
             containerId = container.getId();
             log.info("Plugin container created: containerId={}, pluginId={}, pluginClass={}",
                     containerId, plugin.getId(), pluginClassName);
-            for (Path file : List.of(pluginPath, runnerPath, graphPath)) {
+            var filesToCopy = new ArrayList<>(List.of(pluginPath, runnerPath, graphPath));
+            if (otherGraph != null) {
+                filesToCopy.add(otherGraphPath);
+            }
+            for (Path file : filesToCopy) {
                 dockerClient.copyArchiveToContainerCmd(containerId)
                         .withHostResource(file.toAbsolutePath().toString())
                         .withRemotePath(containerBaseDir)
@@ -263,6 +267,7 @@ public class JarExecutor {
                 if (pluginPath != null) Files.deleteIfExists(pluginPath);
                 if (runnerPath != null) Files.deleteIfExists(runnerPath);
                 if (graphPath != null) Files.deleteIfExists(graphPath);
+                if (otherGraphPath != null) Files.deleteIfExists(otherGraphPath);
                 log.debug("Temporary plugin files removed: plugin={}, runner={}, graph={}",
                         pluginPath, runnerPath, graphPath);
             } catch (Exception e) {

@@ -31,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -166,6 +167,39 @@ class PluginGrpcIntegrationTest {
         assertEquals(1, response.getResultsCount());
         assertTrue(response.getResults(0).equals("true") || response.getResults(0).equals("false"),
                 "GraphProperty must return a boolean result");
+    }
+
+    @Test
+    void saveAndExecuteExternalNewGraphPluginOnTwoGraphs() throws IOException {
+        String id = UUID.randomUUID().toString();
+        byte[] jar;
+        try (var input = getClass().getResourceAsStream("/plugins/EqualChromaticPolynomials.jar")) {
+            assertNotNull(input);
+            jar = input.readAllBytes();
+        }
+        var plugin = PluginOuterClass.Plugin.newBuilder()
+                .setId(id)
+                .setName("Equal chromatic polynomials")
+                .setDescription("Checks whether two graphs have equal chromatic polynomials")
+                .setCategory("Graphs")
+                .setJarName("EqualChromaticPolynomials")
+                .setFile(Base64.getEncoder().encodeToString(jar))
+                .setAuthorId(UUID.randomUUID().toString())
+                .setGraphType(PluginOuterClass.GraphType.UNDIRECT)
+                .setPluginType(PluginOuterClass.PluginType.GRAPH_NEW_GRAPH)
+                .setIsValid(true)
+                .setIsInternal(false)
+                .build();
+        client.createPlugin(PluginGrpc.CreatePluginRequest.newBuilder().setPlugin(plugin).build());
+
+        var graphs = List.of(GraphUtils.randomGraph(5, 6, false), GraphUtils.randomGraph(5, 6, false));
+        var response = client.executePluginOnGraphs(PluginGrpc.ExecutePluginOnGraphsRequest.newBuilder()
+                .setPluginId(id)
+                .addAllGraphs(graphs)
+                .build());
+
+        assertEquals(1, response.getResultsCount());
+        assertTrue(response.getResults(0).equals("true") || response.getResults(0).equals("false"));
     }
 
     @Test
