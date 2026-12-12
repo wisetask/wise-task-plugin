@@ -13,6 +13,7 @@ import ru.leti.wise.task.plugin.error.BusinessException;
 import ru.leti.wise.task.plugin.mapper.PluginMapper;
 import ru.leti.wise.task.plugin.repository.PluginRepository;
 import ru.leti.wise.task.plugin.service.PluginValidationService;
+import ru.leti.wise.task.plugin.validation.PluginValidator;
 
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ public class CreateExternalPluginOperation {
     private final PluginMapper pluginMapper;
     private final PluginRepository pluginRepository;
     private final PluginValidationService pluginValidationService;
+    private final PluginValidator pluginValidator;
 
     public CreatePluginResponse activate(CreatePluginRequest request) {
         Plugin plugin = request.getPlugin();
@@ -32,6 +34,9 @@ public class CreateExternalPluginOperation {
             plugin = plugin.toBuilder().setId(UUID.randomUUID().toString()).build();
         }
         PluginEntity pluginEntity = pluginMapper.pluginToPluginEntity(plugin);
+
+        pluginValidator.checkNamePlugin(pluginEntity.getName());
+
         log.info("Creating plugin: id={}, name={}, jarName={}, pluginType={}, graphType={}, internal={}",
                 pluginEntity.getId(), pluginEntity.getName(), pluginEntity.getJarName(),
                 pluginEntity.getPluginType(), pluginEntity.getGraphType(), pluginEntity.getIsInternal());
