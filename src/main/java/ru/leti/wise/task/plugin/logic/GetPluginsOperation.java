@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.springframework.data.domain.Sort;
 
 import ru.leti.wise.task.pagination.Pagination;
 import ru.leti.wise.task.plugin.PluginGrpc;
@@ -32,7 +33,7 @@ public class GetPluginsOperation {
         var filter = request.getFilter();
         var paginationRequest = request.getPagination();
         log.debug("Fetching plugins: page={}, pageSize={}", paginationRequest.getPage(), paginationRequest.getPageSize());
-        var pageable = PageRequest.of(paginationRequest.getPage(), paginationRequest.getPageSize());
+        var pageable = PageRequest.of(paginationRequest.getPage(), paginationRequest.getPageSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
         var specification = byFilter(
                 filter
         );
@@ -90,7 +91,6 @@ public class GetPluginsOperation {
 
             if (filter.hasAuthorId())
                 predicates.add(cb.equal(root.get("authorId"), UUID.fromString(filter.getAuthorId())));
-            query.orderBy(cb.desc(root.get("createdAt")));
             return cb.and(predicates.toArray(Predicate[]::new));
         };
     }
