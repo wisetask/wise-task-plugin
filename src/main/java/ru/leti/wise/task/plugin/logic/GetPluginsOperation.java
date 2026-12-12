@@ -90,7 +90,8 @@ public class GetPluginsOperation {
 
             if (filter.hasAuthorId())
                 predicates.add(cb.equal(root.get("authorId"), UUID.fromString(filter.getAuthorId())));
-            query.orderBy(cb.desc(root.get("createdAt")));
+            query.orderBy(cb.desc(root.get("createdAt")),
+                          cb.desc(root.get("id")));
             return cb.and(predicates.toArray(Predicate[]::new));
         };
     }
